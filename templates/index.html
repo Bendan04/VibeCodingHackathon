@@ -1,112 +1,387 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Care Home Monitor</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17212b; background: #f3f6f8; }
-    body { margin: 0; }
-    header { padding: 1.5rem max(1rem, calc((100% - 1100px) / 2)); background: #174a62; color: white; }
-    header h1 { margin: 0 0 .25rem; }
-    main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
-    .section-heading { margin: 1.5rem 0 .75rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
-    .card { padding: 1rem; background: white; border: 1px solid #dce3e8; border-radius: .6rem; }
-    .card h3 { margin: 0 0 .75rem; }
-    .muted, #updated { color: #53636e; }
-    .device-list { display: grid; grid-template-columns: 1fr auto; gap: .45rem .75rem; margin: 0; }
-    .device-list dt, .device-list dd { margin: 0; }
-    .pill { display: inline-block; padding: .15rem .55rem; border-radius: 1rem; background: #e8edf0; }
-    .status { padding: .65rem .8rem; border-radius: .4rem; background: #e5f4e9; color: #205b32; }
-    .status.error { background: #fff0ed; color: #8a2e1d; }
-    .fall { border-left: 4px solid #c54832; }
-    #falls { display: grid; gap: .75rem; }
-    @media (max-width: 500px) { header { padding: 1rem; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Care Home Monitor</title>
+<style>
+:root{--ink:#14262e;--soft:#51666f;--bg:#eef3f4;--card:#fff;--line:#d5e0e3;--brand:#0f4c5c;--ok:#17663a;--okbg:#e3f3e9;--warn:#7a4b00;--warnbg:#fff0cc;--bad:#a1241a;--badbg:#fde8e5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1340px;margin:auto;padding:0 1rem}
+header{background:var(--brand);color:#fff;padding:1.25rem 0}
+header .wrap,.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:1.6rem}header p{margin:0;opacity:.85}
+h2{font-size:1.15rem;margin:2rem 0 .75rem}h3{margin:0;font-size:1.15rem}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 1.1rem;border:0;border-radius:8px;background:#fff;color:var(--brand);cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+.status{margin-top:1rem;padding:.7rem 1rem;border-radius:8px;background:var(--okbg);color:var(--ok);font-weight:600}
+.status.warn{background:var(--warnbg);color:var(--warn)}.status.bad{background:var(--badbg);color:var(--bad)}
+.alert{margin-top:1rem;padding:1rem 1.25rem;border-radius:10px;background:var(--bad);color:#fff;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:1rem;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.stats div{padding:.9rem 1rem}.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font-size:1.8rem;line-height:1.2}.stats span,.muted{color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--brand);border-radius:12px;padding:1rem}
+.card.ok{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok)}
+.card.warn{border-color:#c77c00;box-shadow:0 0 0 2px #c77c00}
+.card.fall{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
+.badge{padding:.2rem .6rem;border-radius:99px;font-size:.85rem;font-weight:600;background:#e6eef0}
+.badge.ok{background:#7fd69a;color:#000}.badge.warn{background:#ffc44d;color:#000}.badge.bad{background:#ff8a80;color:#000}
+.badge.none{background:transparent;color:var(--soft);border:1px dashed var(--line)}
+dl{margin:.75rem 0 0}dl div{display:flex;justify-content:space-between;align-items:center;padding:.55rem 0;border-top:1px solid var(--line)}dd{margin:0}
+details,footer{margin:1.5rem 0;color:var(--soft)}summary{cursor:pointer;font-weight:600;padding:.5rem 0}
+.mapbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem;margin:0 0 1.5rem}
+.maplayout{display:grid;grid-template-columns:minmax(0,3fr) minmax(200px,1fr);gap:1.25rem;align-items:start}
+.mapscroll{overflow-x:auto;background:#eef2f1;border:1px solid var(--line);border-radius:10px}
+#map{display:block;width:100%;min-width:560px;font-weight:600;font-size:10px;fill:#08161c}
+#mapSide div{padding:.6rem 0;border-bottom:1px solid var(--line)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:1.25rem;align-items:start}
+.key{position:sticky;top:1rem;margin-top:1rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.key h2{margin:0}.key h3{font-size:.95rem;margin:1rem 0 .25rem}.key ul{list-style:none;margin:0;padding:0;font-size:.9rem}
+.key li{display:flex;gap:.6rem;align-items:center;padding:.2rem 0}
+.key i{flex:none;width:18px;height:18px;border-radius:5px;background:var(--c)}
+.key i.none{background:#fff;border:2px dashed #8a9a9e}
+.note textarea,.signed input{display:block;width:100%;max-width:100%;font:inherit;margin:.25rem 0 .6rem;padding:.55rem;border:1px solid #7d9199;border-radius:8px}
+.signed{max-width:320px}.note button{background:var(--brand);color:#fff}
+.note ul{list-style:none;margin:.75rem 0 0;padding:0}.note li{border-top:1px solid var(--line);padding:.6rem 0;overflow-wrap:anywhere}
+.note li p{margin:0;white-space:pre-wrap}.note li small{display:block;color:var(--soft)}
+.note li button{background:none;color:var(--bad);padding:0;text-decoration:underline}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.key{position:static;order:2}}
+@media(max-width:800px){.maplayout{grid-template-columns:1fr}}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}.stats div:nth-child(odd){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}}
+</style>
 </head>
 <body>
-  <header>
-    <h1>Care Home Monitor</h1>
-    <div>Live resident and room sensor telemetry</div>
-  </header>
-  <main>
-    <p id="connection" class="status" role="status">Connecting to telemetry…</p>
-    <p id="updated" class="muted">Waiting for the first device message.</p>
-    <h2 class="section-heading">Residents</h2>
-    <section id="residents" class="grid" aria-live="polite"></section>
-    <h2 class="section-heading">Recent possible falls</h2>
-    <section id="falls"></section>
-  </main>
-  <script>
-    const connection = document.getElementById("connection");
+<header><div class="wrap">
+  <div><h1>Care Home Monitor</h1><p>Resident and room sensor readings</p></div>
+  <button id="refresh" type="button">Refresh now</button>
+</div></header>
+<div class="wrap layout">
+<aside class="key" aria-labelledby="key-title">
+  <h2 id="key-title">Colour key</h2>
+  <h3>Residents and sensors</h3>
+  <ul>
+    <li><i style="--c:#7fd69a"></i>Normal reading</li>
+    <li><i style="--c:#ffc44d"></i>Door or pill box open, or kettle heating</li>
+    <li><i style="--c:#ff8a80"></i>Possible fall</li>
+    <li><i style="--c:#0f4c5c"></i>Card edge: some readings missing</li>
+    <li><i class="none"></i>No reading yet</li>
+  </ul>
+  <h3>Connection bar</h3>
+  <ul>
+    <li><i style="--c:#17663a"></i>Live</li>
+    <li><i style="--c:#c77c00"></i>Waiting or delayed</li>
+    <li><i style="--c:#a1241a"></i>Connection lost</li>
+  </ul>
+  <h3>Map</h3>
+  <ul>
+    <li><i style="--c:#0b3d3a"></i>Resident A</li>
+    <li><i style="--c:#0a1f6b"></i>Resident B</li>
+    <li><i style="--c:#6b2d45"></i>Resident C</li>
+    <li><i style="--c:#aab8d6"></i>Bed occupied</li>
+    <li><i style="--c:#ebb165"></i>Kettle heating</li>
+    <li><i style="--c:#c77c00"></i>Door open</li>
+    <li><i style="--c:#4d6163"></i>Door closed</li>
+    <li><i class="none"></i>No reading yet</li>
+  </ul>
+</aside>
+<main>
+  <div id="status" class="status" role="status">Connecting to the monitor…</div>
+  <div id="alert" class="alert" role="alert" hidden></div>
+  <section class="stats" aria-label="Summary">
+    <div><b id="sFalls">–</b><span>Possible fall reports</span></div>
+    <div><b id="sDoors">–</b><span>Doors open</span></div>
+    <div><b id="sKettles">–</b><span>Kettles heating</span></div>
+    <div><b id="sBeds">–</b><span>Beds occupied</span></div>
+  </section>
+  <h2>Residents</h2>
+  <section id="residents" class="grid"></section>
+  <h2>Patient notes</h2>
+  <p class="signed"><label>Your name or initials <input id="author" maxlength="40" autocomplete="off"></label></p>
+  <p id="noteStatus" role="status"></p>
+  <section id="notes" class="grid"></section>
+  <details>
+    <summary>How to read this dashboard</summary>
+    <p>The page checks for new readings every 5 seconds. Amber marks an open door, open pill box or heating kettle. Red marks a possible fall report, which stays on the resident’s card until the monitor restarts. Check on the resident in person: sensor reports can be wrong or delayed.</p>
+  </details>
+  <footer id="updated">No device messages yet.</footer>
+  <section class="mapbox" aria-labelledby="map-title">
+    <h2 id="map-title" style="margin-top:0">Live feed map</h2>
+    <p id="mapSub" class="muted">Waiting for the feed.</p>
+    <div class="maplayout">
+      <div class="mapscroll">
+        <svg id="map" viewBox="-60 -92 720 478" role="img" aria-label="Floor plan of Care Home floor 1 with resident positions and device states">
+          <text x="0" y="-57" font-size="23" font-weight="700">Care Home · Floor 1</text>
+          <text x="0" y="-31" font-size="13" font-weight="400">Simulated floor plan · map coordinates</text>
+          <text x="0" y="-8" font-weight="400" font-size="12">(0, 0)</text>
+          <text x="600" y="-8" text-anchor="end" font-weight="400" font-size="12">x →</text>
+          <g stroke="#4d6163" stroke-width="2">
+            <path fill="#d9e9e4" d="M0 0H200V120H0ZM200 0H400V120H200ZM400 0H600V120H400Z"/>
+            <path fill="#fff6d8" d="M0 120H600V195H0Z"/>
+            <path fill="#d9e5f5" d="M0 195H600V330H0Z"/>
+            <path stroke="#fff6d8" stroke-width="3" d="M276 195H324"/>
+            <path fill="none" d="M600 143H636A36 36 0 0 1 600 179"/>
+            <g fill="#fff">
+              <rect x="150" y="81" width="21" height="20" rx="5"/><rect x="230" y="83" width="21" height="20" rx="5"/><rect x="548" y="41" width="21" height="20" rx="5"/>
+              <rect x="79" y="302" width="55" height="13" rx="2"/>
+            </g>
+            <g fill="#c5d4ec"><rect x="54" y="244" width="106" height="30" rx="7"/><path d="M64 244V263H150V244M104 244V263"/></g>
+            <ellipse cx="524" cy="259" rx="39" ry="23" fill="#f9e9c0"/>
+          </g>
+          <g font-size="17" font-weight="700"><text x="16" y="29">Room A</text><text x="216" y="29">Room B</text><text x="416" y="29">Room C</text><text x="16" y="147">Corridor</text><text x="16" y="222">Lounge</text></g>
+          <g text-anchor="middle"><text x="160" y="113">Chair</text><text x="240" y="115">Chair</text><text x="558" y="72">Chair</text><text x="108" y="288">Sofa</text><text x="106" y="312">TV</text><text x="524" y="262">Table</text><text x="613" y="193">Exit</text></g>
+          <path stroke="#08161c" stroke-width="2" d="M0 346H40M0 341V351M40 341V351"/>
+          <text x="48" y="350" font-size="13" font-weight="400">1 m</text>
+          <text x="-38" y="317" font-size="13" font-weight="400">y ↓</text>
+          <text x="600" y="350" text-anchor="end" font-size="13" font-weight="400">(600, 330)</text>
+          <g id="mapLive"></g>
+        </svg>
+      </div>
+      <div id="mapSide"></div>
+    </div>
+  </section>
+</main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const NAMES = {door: "Door", pillbox: "Pill box", kettle: "Kettle", bed: "Bed"};
+const NOTABLE = ["open", "heating"];
+let shown = "", lastKey, changedAt = Date.now(), busy = false, timer, checkedAt;
 
-    function addText(parent, tag, text, className) {
-      const element = document.createElement(tag);
-      element.textContent = text;
-      if (className) element.className = className;
-      parent.appendChild(element);
-      return element;
+function el(tag, text, className, parent) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  if (parent) parent.appendChild(node);
+  return node;
+}
+const cap = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+const when = (iso) => new Date(iso).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit"});
+const place = (p) => `x ${p.x}, y ${p.y}`;
+
+function count(devices, kind, state) {
+  const readings = Object.entries(devices).filter(([id, r]) => id.endsWith(kind) && r.state);
+  return readings.length ? `${readings.filter(([, r]) => r.state === state).length} of ${readings.length}` : "–";
+}
+
+function render(data) {
+  $("sFalls").textContent = data.falls.length;
+  $("sDoors").textContent = count(data.devices, "door", "open");
+  $("sKettles").textContent = count(data.devices, "kettle", "heating");
+  $("sBeds").textContent = count(data.devices, "bed", "occupied");
+
+  $("residents").replaceChildren();
+  $("alert").replaceChildren();
+  $("alert").hidden = !data.falls.length;
+  Object.values(data.residents).forEach((person) => {
+    const fall = data.falls.find((f) => f.residentId === person.id);
+    if (fall) el("div", `⚠ Possible fall: ${person.name}, room ${person.room}. Reported ${when(fall.occurredAt)}. Check on the resident.`, "", $("alert"));
+    const states = Object.keys(NAMES).map((kind) => data.devices[`${person.room}-${kind}`]?.state);
+    const level = fall ? "bad" : states.some((s) => NOTABLE.includes(s)) ? "warn" : states.every(Boolean) ? "ok" : "";
+    const card = el("article", "", `card ${fall ? "fall" : level}`, $("residents"));
+    const top = el("div", "", "row", card);
+    el("h3", person.name, "", top);
+    el("span", fall ? "⚠ Fall reported" : `Room ${person.room}`, `badge ${level}`, top);
+    el("div", `Room ${person.room}, wearable ${person.position ? "at " + place(person.position) : "position not received"}`, "muted", card);
+    const list = el("dl", "", "", card);
+    Object.entries(NAMES).forEach(([kind, label]) => {
+      const state = data.devices[`${person.room}-${kind}`]?.state;
+      const row = el("div", "", "", list);
+      el("dt", label, "", row);
+      el("dd", state ? cap(state) : "No reading", `badge ${!state ? "none" : NOTABLE.includes(state) ? "warn" : "ok"}`, row);
+    });
+  });
+
+  $("updated").textContent = data.lastMessage
+    ? `Last device message: ${data.lastMessage.type.replace(/_/g, " ")}, ${when(data.lastMessage.time)}`
+    : "No device messages yet.";
+  drawMap(data);
+}
+
+function setStatus(text, tone) {
+  if ($("status").textContent !== text) $("status").textContent = text;
+  $("status").className = "status " + tone;
+}
+
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  clearTimeout(timer);
+  $("refresh").disabled = true;
+  try {
+    const response = await fetch("/api/telemetry", {cache: "no-store", signal: AbortSignal.timeout(8000)});
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    const text = JSON.stringify(data);
+    if (text !== shown) { render(data); shown = text; }
+    const key = JSON.stringify(data.lastMessage);
+    if (key !== lastKey) { lastKey = key; changedAt = Date.now(); }
+    checkedAt = new Date().toLocaleTimeString("en-GB");
+    if (!data.lastMessage) setStatus("Dashboard connected. Waiting for the first device message.", "warn");
+    else if (Date.now() - changedAt > 30000) setStatus("Dashboard connected, but no new device messages for over 30 seconds. Check the sensors.", "warn");
+    else setStatus("● Live: receiving device readings", "");
+  } catch {
+    setStatus(checkedAt
+      ? `Connection lost. Readings shown are from ${checkedAt} and may be out of date. Retrying.`
+      : "Cannot reach the monitor. Check your connection. Retrying.", "bad");
+  } finally {
+    busy = false;
+    $("refresh").disabled = false;
+    timer = setTimeout(refresh, 5000);
+  }
+}
+let feedTime;
+function mapSub() {
+  const state = $("status").className.trim() === "status" ? "running" : "delayed or waiting";
+  $("mapSub").textContent = `Simulated feed · ${state} · live positions and device states` +
+    (feedTime ? ` · simulated time ${new Date(feedTime).toLocaleString("en-GB")}` : "");
+}
+new MutationObserver(mapSub).observe($("status"), {attributes: true});
+
+function shape(tag, attrs, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+  if (text) node.textContent = text;
+  $("mapLive").appendChild(node);
+}
+const label = (x, y, text) => shape("text", {x, y, "text-anchor": "middle", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke"}, text);
+
+function areaName({x, y}) {
+  if (x < 0 || x > 600 || y < 0 || y > 330) return "Outside floor plan";
+  if (y > 195) return "Lounge";
+  if (y > 120) return "Corridor";
+  return `Room ${x < 200 ? "A" : x < 400 ? "B" : "C"}`;
+}
+
+function drawMap(data) {
+  feedTime = data.lastMessage?.time;
+  mapSub();
+  $("mapLive").replaceChildren();
+  $("mapSide").replaceChildren();
+  const state = (id) => data.devices[id]?.state;
+
+  [["A", 17, 138, 47, 100], ["B", 343, 218, 48, 300], ["C", 422, 534, 87, 500]].forEach(([room, bedX, kx, ky, doorX]) => {
+    const bed = state(`${room}-bed`), kettle = state(`${room}-kettle`), door = state(`${room}-door`);
+    const inUse = bed === "occupied", hot = kettle === "heating";
+
+    shape("rect", {x: bedX, y: 35, width: 44, height: 78, rx: 6, fill: inUse ? "#aab8d6" : "#fff", stroke: inUse ? "#0a1f6b" : "#4d6163", "stroke-width": 2, "stroke-dasharray": inUse ? "none" : "4 2"});
+    shape("rect", {x: bedX + 6, y: 40, width: 32, height: 13, rx: 3, fill: inUse ? "#93a6c4" : "#d9e9e4", stroke: "#4d6163"});
+    label(bedX + 22, 88, "Bed");
+    label(bedX + 22, 108, inUse ? "Occupied" : bed ? "Empty" : "No reading");
+
+    shape("rect", {x: kx, y: ky, width: 45, height: 28, rx: 5, fill: hot ? "#ebb165" : "#fff", stroke: hot ? "#a8540a" : "#4d6163", "stroke-width": 2, "stroke-dasharray": hot ? "none" : "4 2"});
+    shape("path", {d: `M${kx + 17} ${ky + 8}h12v13h-10v-8zM${kx + 29} ${ky + 11}h5v6h-5`, fill: "none", stroke: "#4d6163", "stroke-width": 1.5});
+    if (hot) shape("path", {d: `M${kx + 15} ${ky - 2}q-4 -4 0 -9M${kx + 23} ${ky - 2}q-4 -4 0 -9M${kx + 31} ${ky - 2}q-4 -4 0 -9`, fill: "none", stroke: "#a8540a", "stroke-width": 1.5});
+    label(kx + 22, ky - 4, "Kettle");
+    label(kx + 22, ky + 36, kettle ? cap(kettle) : "No reading");
+
+    if (door === "open") {
+      shape("path", {d: `M${doorX - 18} 120h36`, stroke: "#fff6d8", "stroke-width": 4});
+      shape("path", {d: `M${doorX - 18} 120v-36`, stroke: "#c77c00", "stroke-width": 5});
+    } else {
+      shape("path", {d: `M${doorX - 18} 120h36`, stroke: door ? "#4d6163" : "#8a9a9e", "stroke-width": 5, "stroke-dasharray": door ? "none" : "4 2"});
     }
+    label(doorX, 132, door ? `Door ${door}` : "Door: no reading");
+  });
 
-    function render(data) {
-      const residents = document.getElementById("residents");
-      residents.replaceChildren();
-      Object.values(data.residents).forEach((resident) => {
-        const card = document.createElement("article");
-        card.className = "card";
-        addText(card, "h3", resident.name);
-        addText(card, "p", `Room ${resident.room} · ${resident.id}`, "muted");
-        const position = resident.position
-          ? `x ${resident.position.x}, y ${resident.position.y}`
-          : "No position received yet";
-        addText(card, "p", `Wearable position: ${position}`);
-        const list = document.createElement("dl");
-        list.className = "device-list";
-        Object.entries(data.devices)
-          .filter(([id]) => id.startsWith(`${resident.room}-`))
-          .forEach(([id, reading]) => {
-            addText(list, "dt", id.slice(2));
-            addText(list, "dd", reading.state || "No reading", "pill");
-          });
-        card.appendChild(list);
-        residents.appendChild(card);
+  const people = Object.values(data.residents);
+  const colours = {A: "#0b3d3a", B: "#0a1f6b", C: "#6b2d45"};
+  const block = (title, text) => {
+    const box = el("div", "", "", $("mapSide"));
+    el("strong", title, "", box);
+    el("div", text, "muted", box);
+  };
+  people.forEach((person) => {
+    const p = person.position;
+    if (p) {
+      shape("circle", {cx: p.x, cy: p.y, r: 9, fill: colours[person.room], stroke: "#fff", "stroke-width": 2});
+      shape("text", {x: p.x, y: p.y + 4, "text-anchor": "middle", fill: "#fff", "font-size": 11}, person.room);
+    }
+    block(`${person.room} · ${person.name}`, p ? `${areaName(p)} · (${p.x}, ${p.y})` : "Position not received");
+  });
+  people.forEach(({room}) => block(`Room ${room} devices`,
+    ["door", "bed", "kettle"].map((kind) => `${kind} ${state(`${room}-${kind}`) || "no reading"}`).join(" · ")));
+}
+
+// Patient notes: built once, so the 5-second refresh never wipes what staff are typing.
+const noteLists = {};
+
+async function notesRequest(url, options) {
+  const response = await fetch(url, {cache: "no-store", ...options});
+  if (!response.ok) throw new Error();
+  return response;
+}
+
+async function loadNotes() {
+  try {
+    const notes = await (await notesRequest("/api/notes")).json();
+    Object.entries(noteLists).forEach(([id, list]) => {
+      const mine = notes.filter((n) => n.residentId === id);
+      const version = mine.map((n) => n.id).join();
+      if (list.dataset.version === version) return;
+      list.dataset.version = version;
+      list.replaceChildren();
+      mine.forEach((n) => {
+        const item = el("li", "", "", list);
+        el("p", n.text, "", item);
+        el("small", `${n.author}, ${when(n.createdAt)}`, "", item);
+        const remove = el("button", "Delete note", "", item);
+        remove.type = "button";
+        remove.onclick = () => {
+          if (confirm("Delete this note?")) changeNotes(`/api/notes/${n.id}`, {method: "DELETE"}, "Note deleted.", remove);
+        };
       });
+      if (!mine.length) el("li", "No notes yet.", "muted", list);
+    });
+  } catch {
+    $("noteStatus").textContent = "Notes could not be loaded. Retrying.";
+  }
+}
 
-      const falls = document.getElementById("falls");
-      falls.replaceChildren();
-      if (data.falls.length === 0) {
-        addText(falls, "p", "No possible falls reported.", "muted");
-      } else {
-        data.falls.forEach((fall) => {
-          const item = document.createElement("article");
-          item.className = "card fall";
-          addText(item, "strong", `Possible fall report: ${fall.residentName}`);
-          addText(item, "p", `Occurred ${fall.occurredAt} · position x ${fall.position.x}, y ${fall.position.y}`);
-          falls.appendChild(item);
-        });
-      }
+async function changeNotes(url, options, done, button) {
+  button.disabled = true;
+  try {
+    await notesRequest(url, options);
+    $("noteStatus").textContent = done;
+    await loadNotes();
+    return true;
+  } catch {
+    $("noteStatus").textContent = "That did not save. Check your connection and try again.";
+    return false;
+  } finally {
+    button.disabled = false;
+  }
+}
 
-      document.getElementById("updated").textContent = data.lastMessage
-        ? `Last device message: ${data.lastMessage.type} at ${data.lastMessage.time}`
-        : "Waiting for the first device message.";
+[["resident-01", "Alice Morgan", "A"], ["resident-02", "Daniel Reed", "B"], ["resident-03", "Priya Shah", "C"]].forEach(([id, name, room]) => {
+  const card = el("article", "", "card note", $("notes"));
+  el("h3", `${name}, room ${room}`, "", card);
+  const field = el("label", "New note", "", card);
+  const input = el("textarea", "", "", field);
+  input.rows = 3;
+  input.maxLength = 500;
+  const add = el("button", "Add note", "", card);
+  add.type = "button";
+  noteLists[id] = el("ul", "", "", card);
+  add.onclick = async () => {
+    const author = $("author").value.trim(), text = input.value.trim();
+    if (!author || !text) {
+      $("noteStatus").textContent = "Enter your name and a note first.";
+      (author ? input : $("author")).focus();
+      return;
     }
+    const options = {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({residentId: id, author, text})};
+    if (await changeNotes("/api/notes", options, `Note added for ${name}.`, add)) input.value = "";
+  };
+});
+loadNotes();
+setInterval(loadNotes, 10000);
 
-    async function refresh() {
-      try {
-        const response = await fetch("/api/telemetry", { cache: "no-store" });
-        if (!response.ok) throw new Error(`Server returned ${response.status}`);
-        render(await response.json());
-        connection.textContent = "Connected · refreshing every 5 seconds";
-        connection.className = "status";
-      } catch (error) {
-        connection.textContent = `Telemetry unavailable: ${error.message}`;
-        connection.className = "status error";
-      }
-    }
-
-    refresh();
-    window.setInterval(refresh, 5000);
-  </script>
+$("refresh").addEventListener("click", refresh);
+refresh();
+</script>
 </body>
 </html>
