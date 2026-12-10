@@ -2,10 +2,11 @@ from datetime import datetime
 from math import isfinite
 from notes import notes_api
 from flask import Flask, jsonify, render_template, request
-
+from auth import init_auth
 
 app = Flask(__name__)
 app.register_blueprint(notes_api)
+init_auth(app)
 
 RESIDENTS = {
     "wearable-01": {"id": "resident-01", "name": "Alice Morgan", "room": "A"},

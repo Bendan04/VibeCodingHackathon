@@ -57,7 +57,11 @@ details,footer{margin:1.5rem 0;color:var(--soft)}summary{cursor:pointer;font-wei
 <body>
 <header><div class="wrap">
   <div><h1>Care Home Monitor</h1><p>Resident and room sensor readings</p></div>
-  <button id="refresh" type="button">Refresh now</button>
+  <div class="row">
+    <span>Signed in as {{ session['name'] }}</span>
+    <button id="refresh" type="button">Refresh now</button>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Sign out</button></form>
+  </div>
 </div></header>
 <div class="wrap layout">
 <aside class="key" aria-labelledby="key-title">
@@ -100,7 +104,8 @@ details,footer{margin:1.5rem 0;color:var(--soft)}summary{cursor:pointer;font-wei
   <h2>Residents</h2>
   <section id="residents" class="grid"></section>
   <h2>Patient notes</h2>
-  <p class="signed"><label>Your name or initials <input id="author" maxlength="40" autocomplete="off"></label></p>
+  <p class="muted">Notes are signed with your account name.</p>
+  <input id="author" type="hidden" value="{{ session['name'] }}">
   <p id="noteStatus" role="status"></p>
   <section id="notes" class="grid"></section>
   <details>
@@ -213,6 +218,7 @@ async function refresh() {
   $("refresh").disabled = true;
   try {
     const response = await fetch("/api/telemetry", {cache: "no-store", signal: AbortSignal.timeout(8000)});
+    if (response.status === 401) location.href = "/login";
     if (!response.ok) throw new Error();
     const data = await response.json();
     const text = JSON.stringify(data);
@@ -369,8 +375,8 @@ async function changeNotes(url, options, done, button) {
   add.onclick = async () => {
     const author = $("author").value.trim(), text = input.value.trim();
     if (!author || !text) {
-      $("noteStatus").textContent = "Enter your name and a note first.";
-      (author ? input : $("author")).focus();
+      $("noteStatus").textContent = "Write a note first.";
+      input.focus();
       return;
     }
     const options = {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({residentId: id, author, text})};
