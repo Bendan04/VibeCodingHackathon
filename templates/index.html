@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Care Home Monitor</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17212b; background: #f3f6f8; }
+    body { margin: 0; }
+    header { padding: 1.5rem max(1rem, calc((100% - 1100px) / 2)); background: #174a62; color: white; }
+    header h1 { margin: 0 0 .25rem; }
+    main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
+    .section-heading { margin: 1.5rem 0 .75rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .card { padding: 1rem; background: white; border: 1px solid #dce3e8; border-radius: .6rem; }
+    .card h3 { margin: 0 0 .75rem; }
+    .muted, #updated { color: #53636e; }
+    .device-list { display: grid; grid-template-columns: 1fr auto; gap: .45rem .75rem; margin: 0; }
+    .device-list dt, .device-list dd { margin: 0; }
+    .pill { display: inline-block; padding: .15rem .55rem; border-radius: 1rem; background: #e8edf0; }
+    .status { padding: .65rem .8rem; border-radius: .4rem; background: #e5f4e9; color: #205b32; }
+    .status.error { background: #fff0ed; color: #8a2e1d; }
+    .fall { border-left: 4px solid #c54832; }
+    #falls { display: grid; gap: .75rem; }
+    @media (max-width: 500px) { header { padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Care Home Monitor</h1>
+    <div>Live resident and room sensor telemetry</div>
+  </header>
+  <main>
+    <p id="connection" class="status" role="status">Connecting to telemetry…</p>
+    <p id="updated" class="muted">Waiting for the first device message.</p>
+    <h2 class="section-heading">Residents</h2>
+    <section id="residents" class="grid" aria-live="polite"></section>
+    <h2 class="section-heading">Recent possible falls</h2>
+    <section id="falls"></section>
+  </main>
+  <script>
+    const connection = document.getElementById("connection");
+
+    function addText(parent, tag, text, className) {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      if (className) element.className = className;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function render(data) {
+      const residents = document.getElementById("residents");
+      residents.replaceChildren();
+      Object.values(data.residents).forEach((resident) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        addText(card, "h3", resident.name);
+        addText(card, "p", `Room ${resident.room} · ${resident.id}`, "muted");
+        const position = resident.position
+          ? `x ${resident.position.x}, y ${resident.position.y}`
+          : "No position received yet";
+        addText(card, "p", `Wearable position: ${position}`);
+        const list = document.createElement("dl");
+        list.className = "device-list";
+        Object.entries(data.devices)
+          .filter(([id]) => id.startsWith(`${resident.room}-`))
+          .forEach(([id, reading]) => {
+            addText(list, "dt", id.slice(2));
+            addText(list, "dd", reading.state || "No reading", "pill");
+          });
+        card.appendChild(list);
+        residents.appendChild(card);
+      });
+
+      const falls = document.getElementById("falls");
+      falls.replaceChildren();
+      if (data.falls.length === 0) {
+        addText(falls, "p", "No possible falls reported.", "muted");
+      } else {
+        data.falls.forEach((fall) => {
+          const item = document.createElement("article");
+          item.className = "card fall";
+          addText(item, "strong", `Possible fall report: ${fall.residentName}`);
+          addText(item, "p", `Occurred ${fall.occurredAt} · position x ${fall.position.x}, y ${fall.position.y}`);
+          falls.appendChild(item);
+        });
+      }
+
+      document.getElementById("updated").textContent = data.lastMessage
+        ? `Last device message: ${data.lastMessage.type} at ${data.lastMessage.time}`
+        : "Waiting for the first device message.";
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch("/api/telemetry", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
+        render(await response.json());
+        connection.textContent = "Connected · refreshing every 5 seconds";
+        connection.className = "status";
+      } catch (error) {
+        connection.textContent = `Telemetry unavailable: ${error.message}`;
+        connection.className = "status error";
+      }
+    }
+
+    refresh();
+    window.setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
